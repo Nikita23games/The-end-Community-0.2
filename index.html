@@ -1,0 +1,272 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE END | SYSTEM V17</title>
+    <style>
+        body { background: #000; color: #ff0; font-family: 'Courier New', monospace; margin: 0; padding: 10px; overflow-x: hidden; }
+        .box { border: 2px solid #f00; padding: 20px; background: #0a0a0a; max-width: 450px; margin: 20px auto; box-shadow: 0 0 15px #f00; }
+        input, textarea, select { width: 100%; padding: 12px; margin: 10px 0; background: #111; border: 1px solid #f00; color: #ff0; box-sizing: border-box; outline: none; font-family: inherit; }
+        
+        .main-btn { width: 100%; padding: 15px; background: #f00; color: #000; border: none; font-weight: bold; cursor: pointer; text-transform: uppercase; margin-top: 10px; transition: 0.2s; }
+        .main-btn:active { background: #ff0; }
+        .secondary-btn { background: none; border: 1px solid #f00; color: #f00; padding: 8px; cursor: pointer; font-size: 10px; margin-top: 5px; width: 100%; text-transform: uppercase; }
+
+        header { border-bottom: 2px solid #f00; display: none; justify-content: space-between; align-items: center; padding: 10px; background: #050505; position: sticky; top: 0; z-index: 10; }
+        .user-info { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .lvl-tag { background: #f00; color: #000; padding: 2px 5px; font-size: 10px; font-weight: bold; border-radius: 2px; }
+
+        /* Фильтры */
+        .filter-bar { display: flex; gap: 5px; overflow-x: auto; padding: 10px 0; margin-bottom: 10px; border-bottom: 1px solid #300; scrollbar-width: none; }
+        .f-btn { background: #111; border: 1px solid #f00; color: #f00; padding: 4px 8px; font-size: 10px; cursor: pointer; white-space: nowrap; }
+        .f-btn.active { background: #f00; color: #000; }
+        
+        /* Сообщения */
+        .cat-tag { font-size: 9px; padding: 2px 4px; border: 1px solid #555; margin-right: 5px; text-transform: uppercase; color: #aaa; }
+        .cat-warning { border-color: #f00; color: #f00; font-weight: bold; }
+
+        .ava { width: 45px; height: 45px; border-radius: 50%; border: 2px solid #f00; background: #200; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .ava img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .post { border-left: 3px solid #f00; padding: 10px; background: #111; margin-top: 15px; display: flex; gap: 12px; position: relative; animation: slide 0.3s ease-out; }
+        @keyframes slide { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+        .del-btn { position: absolute; top: 5px; right: 5px; color: #f00; cursor: pointer; font-size: 10px; border: 1px solid #f00; padding: 1px 5px; background: #000; }
+        .del-btn:hover { background: #f00; color: #000; }
+
+        /* Модалки */
+        .overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100; align-items:center; justify-content:center; }
+        .m-content { background:#000; border:2px solid #f00; padding:25px; width:85%; max-width:320px; text-align:center; box-shadow: 0 0 30px #f00; }
+        #edit-form { display: none; margin-top: 15px; border-top: 1px dashed #f00; padding-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <header id="ui-header">
+        <button onclick="logout()" class="secondary-btn" style="width: auto;">EXIT</button>
+        <div class="user-info" onclick="openProfile()">
+            <div style="text-align: right;">
+                <div id="ui-nick" style="font-weight: bold;"></div>
+                <div id="ui-lvl-header" class="lvl-tag"></div>
+            </div>
+            <div id="ui-ava" class="ava"></div>
+        </div>
+    </header>
+
+    <div id="ui-auth" class="box">
+        <h2 style="text-align:center; color:#f00; letter-spacing: 2px;">SYSTEM LOGIN</h2>
+        <input type="text" id="in-nick" placeholder="НИКНЕЙМ">
+        <input type="password" id="in-pass" placeholder="ПАРОЛЬ">
+        <button class="main-btn" onclick="login()">ENTER</button>
+    </div>
+
+    <div id="ui-chat" class="box" style="display:none;">
+        <div class="filter-bar" id="filters">
+            <button class="f-btn active" onclick="setFilter('ALL', this)">ALL</button>
+            <button class="f-btn" onclick="setFilter('ИГРЫ', this)">ИГРЫ</button>
+            <button class="f-btn" onclick="setFilter('ИСТОРИИ', this)">ИСТОРИИ</button>
+            <button class="f-btn" onclick="setFilter('ПОЛИТИКА', this)">ПОЛИТИКА</button>
+            <button class="f-btn" onclick="setFilter('18+', this)">18+</button>
+            <button class="f-btn" onclick="setFilter('ЖЕСТОКОСТЬ', this)">ЖЕСТОКОСТЬ</button>
+        </div>
+
+        <textarea id="in-msg" placeholder="ВАШЕ СООБЩЕНИЕ..."></textarea>
+        
+        <select id="in-cat">
+            <option value="ОБЩЕЕ">ВЫБРАТЬ КАТЕГОРИЮ</option>
+            <option value="ИГРЫ">ИГРЫ</option>
+            <option value="ИСТОРИИ">ИСТОРИИ</option>
+            <option value="ПОЛИТИКА">ПОЛИТИКА</option>
+            <option value="18+">18+</option>
+            <option value="ЖЕСТОКОСТЬ">ЖЕСТОКОСТЬ</option>
+        </select>
+
+        <button class="main-btn" onclick="sendMsg()">SEND (+10 XP)</button>
+        <div id="wall"></div>
+    </div>
+
+    <div id="m-profile" class="overlay">
+        <div class="m-content">
+            <div id="m-ava-box" style="width:80px; height:80px; border-radius:50%; border:3px solid #f00; margin:0 auto 15px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:30px;"></div>
+            <h3 id="m-nick-display" style="color:#f00; margin:5px 0;"></h3>
+            <div id="m-xp-display" style="font-size: 11px; color: #888; margin-bottom: 10px;"></div>
+            
+            <div id="m-view-btns">
+                <button class="secondary-btn" onclick="toggleEdit(true)">EDIT PROFILE</button>
+                <button class="main-btn" onclick="closeProfile()">CLOSE</button>
+            </div>
+
+            <div id="edit-form">
+                <input type="text" id="new-n" placeholder="Новый ник">
+                <input type="text" id="new-a" placeholder="Ссылка на фото (URL)">
+                <button class="main-btn" onclick="saveProfile()">SAVE</button>
+                <button class="secondary-btn" onclick="toggleEdit(false)">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DB_U = 'sys_users_v17';
+        const DB_M = 'sys_msgs_v17';
+        let user = null;
+        let currentFilter = 'ALL';
+
+        const getLvl = (xp) => Math.floor((xp || 0) / 100) + 1;
+
+        function drawAva(n, a) {
+            if (a && a.startsWith('http')) {
+                return `<img src="${a}" onerror="this.src='';this.parentElement.innerText='${n[0]}'">`;
+            }
+            return n ? n[0].toUpperCase() : '?';
+        }
+
+        function login() {
+            const n = document.getElementById('in-nick').value.trim();
+            const p = document.getElementById('in-pass').value.trim();
+            if(!n || !p) return alert("EMPTY FIELDS!");
+            let users = JSON.parse(localStorage.getItem(DB_U) || '{}');
+            if(!users[n]) {
+                users[n] = { pass: p, ava: '', xp: 0 };
+                localStorage.setItem(DB_U, JSON.stringify(users));
+            }
+            if(users[n].pass === p) {
+                user = { nick: n, ...users[n] };
+                localStorage.setItem('sys_session', JSON.stringify(user));
+                init();
+            } else alert("WRONG PASS!");
+        }
+
+        function init() {
+            document.getElementById('ui-auth').style.display = 'none';
+            document.getElementById('ui-header').style.display = 'flex';
+            document.getElementById('ui-chat').style.display = 'block';
+            refreshUI();
+            render();
+        }
+
+        function refreshUI() {
+            if(!user) return;
+            document.getElementById('ui-nick').innerText = user.nick;
+            document.getElementById('ui-lvl-header').innerText = "L" + getLvl(user.xp);
+            document.getElementById('ui-ava').innerHTML = drawAva(user.nick, user.ava);
+        }
+
+        function sendMsg() {
+            const txt = document.getElementById('in-msg').value.trim();
+            const cat = document.getElementById('in-cat').value;
+            if(!txt) return;
+
+            let msgs = JSON.parse(localStorage.getItem(DB_M) || '[]');
+            let users = JSON.parse(localStorage.getItem(DB_U) || '{}');
+            
+            user.xp += 10;
+            users[user.nick].xp = user.xp;
+            
+            msgs.push({ id: Date.now(), n: user.nick, a: user.ava, t: txt, xp: user.xp, cat: cat });
+            
+            localStorage.setItem(DB_M, JSON.stringify(msgs));
+            localStorage.setItem(DB_U, JSON.stringify(users));
+            localStorage.setItem('sys_session', JSON.stringify(user));
+
+            document.getElementById('in-msg').value = '';
+            render();
+            refreshUI();
+        }
+
+        function deleteMyMsg(id) {
+            if(!confirm("УДАЛИТЬ СООБЩЕНИЕ?")) return;
+            let msgs = JSON.parse(localStorage.getItem(DB_M) || '[]');
+            msgs = msgs.filter(m => m.id !== id);
+            localStorage.setItem(DB_M, JSON.stringify(msgs));
+            render();
+        }
+
+        function setFilter(cat, btn) {
+            currentFilter = cat;
+            document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            render();
+        }
+
+        function render() {
+            const wall = document.getElementById('wall');
+            let msgs = JSON.parse(localStorage.getItem(DB_M) || '[]');
+            wall.innerHTML = '';
+
+            if(currentFilter !== 'ALL') {
+                msgs = msgs.filter(m => m.cat === currentFilter);
+            }
+
+            msgs.slice().reverse().forEach(m => {
+                const isWarn = (m.cat === '18+' || m.cat === 'ЖЕСТОКОСТЬ');
+                const canDel = (m.n === user.nick);
+                wall.innerHTML += `
+                    <div class="post">
+                        ${canDel ? `<div class="del-btn" onclick="deleteMyMsg(${m.id})">X</div>` : ''}
+                        <div class="ava">${drawAva(m.n, m.a)}</div>
+                        <div>
+                            <div class="p-nick">@${m.n} <span class="lvl-tag">L${getLvl(m.xp)}</span></div>
+                            <div style="margin: 3px 0;"><span class="cat-tag ${isWarn ? 'cat-warning' : ''}">[${m.cat || 'ОБЩЕЕ'}]</span></div>
+                            <div style="color:#fff; word-break:break-all; padding-right:15px;">${m.t}</div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function openProfile() {
+            document.getElementById('m-profile').style.display = 'flex';
+            document.getElementById('m-nick-display').innerText = user.nick;
+            document.getElementById('m-xp-display').innerText = `ОПЫТ: ${user.xp} (LVL ${getLvl(user.xp)})`;
+            document.getElementById('m-ava-box').innerHTML = drawAva(user.nick, user.ava);
+            toggleEdit(false);
+        }
+
+        function toggleEdit(on) {
+            document.getElementById('edit-form').style.display = on ? 'block' : 'none';
+            document.getElementById('m-view-btns').style.display = on ? 'none' : 'block';
+            if(on) {
+                document.getElementById('new-n').value = user.nick;
+                document.getElementById('new-a').value = user.ava;
+            }
+        }
+
+        function saveProfile() {
+            const newN = document.getElementById('new-n').value.trim();
+            const newA = document.getElementById('new-a').value.trim();
+            if(!newN) return;
+            if(!confirm("СОХРАНИТЬ?")) return;
+
+            let users = JSON.parse(localStorage.getItem(DB_U) || '{}');
+            let msgs = JSON.parse(localStorage.getItem(DB_M) || '[]');
+
+            if(newN !== user.nick) {
+                if(users[newN]) return alert("NICK TAKEN");
+                users[newN] = users[user.nick];
+                delete users[user.nick];
+                msgs.forEach(m => { if(m.n === user.nick) m.n = newN; });
+                user.nick = newN;
+            }
+
+            user.ava = newA;
+            users[user.nick].ava = newA;
+            msgs.forEach(m => { if(m.n === user.nick) m.a = newA; });
+
+            localStorage.setItem(DB_U, JSON.stringify(users));
+            localStorage.setItem(DB_M, JSON.stringify(msgs));
+            localStorage.setItem('sys_session', JSON.stringify(user));
+
+            closeProfile(); refreshUI(); render();
+        }
+
+        function closeProfile() { document.getElementById('m-profile').style.display = 'none'; }
+        function logout() { localStorage.removeItem('sys_session'); location.reload(); }
+
+        window.onload = () => {
+            const saved = localStorage.getItem('sys_session');
+            if(saved) { user = JSON.parse(saved); init(); }
+        };
+    </script>
+</body>
+</html>
